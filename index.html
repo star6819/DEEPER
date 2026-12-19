@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>덥석</title>
-<meta name="claude:search" content="덥석은 어두운 밤바다에서 작은 물고기가 먹이를 먹으며 자라 점점 깊은 심해로 내려가는 도트 그래픽 공포 분위기의 웹 게임입니다. 마우스, 손가락, 방향키로 헤엄치며 화면이 수심을 따라 아래로 스크롤되고, 물고기 주변만 보이는 좁은 시야 속에서 낚싯줄에 매달린 미끼, 상어와 빛으로 유인하는 아귀 같은 포식자, 독을 가진 해파리를 피해야 합니다. 픽셀 아트, 레트로 호러, 생존 성장 게임입니다.">
+<title>BAITED</title>
+<meta name="claude:search" content="BAITED is a pixel-art horror survival web game: you are a small fish in a dark, blood-moon sea, eating to stay alive while scrolling down into the deep. Avoid baited hooks dropped from fishing boats, chasing sharks, anglerfish lures, giant squid tentacles and stinging jellyfish. Has a title lobby with start and settings, and Korean, English and Chinese language options. Retro horror, survival, fishing.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+QingKe+HuangYou&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#050807;--bone:#d8cfb4;--blood:#b3122b;--rot:#7fa66a;--line:#2a1a1a}
 *{box-sizing:border-box;min-width:0}
@@ -44,53 +45,80 @@ main::after{content:"";position:absolute;inset:0;pointer-events:none;background:
 @keyframes sh{50%{transform:translate(3px,-1px)}}
 @keyframes drip{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
 @media (prefers-reduced-motion:reduce){.mash div,.drip{animation:none}}
+html[lang=zh] body,html[lang=zh] .btn,html[lang=zh] .card h2,html[lang=zh] .mash div{font-family:"ZCOOL QingKe HuangYou",Galmuri11,monospace}
+#lobby{background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.65))}
+.title{font:400 clamp(56px,13vw,120px)/1 Galmuri14,Galmuri11,monospace;color:var(--blood);letter-spacing:6px;margin:0;text-shadow:4px 4px 0 #3a0008,0 0 24px rgba(179,18,43,.35)}
+.title span{display:inline-block;animation:bob 3s steps(6) infinite}
+.title span:nth-child(odd){animation-delay:-1.5s}
+.tag{color:#c9a89a;margin:10px 0 34px;font-size:17px}
+.menu{display:grid;gap:18px;justify-items:center}
+.menu .btn{min-width:220px;font-size:22px}
+.lobbest{margin-top:28px;font-size:13px;color:#8a8574}
+.langs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0 18px}
+.langs .btn{min-width:110px;font-size:16px}
+.langs .btn[aria-pressed=true]{background:var(--blood);color:#fff}
+.card h3{font-size:16px;font-weight:400;color:#8a8574;margin:16px 0 4px}
+.row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.center{text-align:center}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.title span{animation:none}}
 @media(max-width:600px){h1{font-size:26px}.hud{gap:10px;font-size:12px}.bar{width:70px}.card h2{font-size:34px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>덥석</h1>
+  <h1>BAITED</h1>
   <div class="hud">
-    <span>생존 <b id="time">0:00</b></span>
-    <span>배고픔 <span class="bar" title="배부름"><i id="xp"></i></span></span>
-    <span>수심 <b id="dep">0</b>m <span id="zone" class="dim">표층</span></span>
-    <span>최고 <b id="best">0:00</b> · <b id="bestD">0</b>m</span>
+    <span><span data-i="time"></span> <b id="time">0:00</b></span>
+    <span><span data-i="hunger"></span> <span class="bar"><i id="xp"></i></span></span>
+    <span><span data-i="depth"></span> <b id="dep">0</b>m <span id="zone" class="dim"></span></span>
+    <span><span data-i="best"></span> <b id="best">0:00</b> · <b id="bestD">0</b>m</span>
   </div>
-  <button class="btn ghost" id="pause" type="button">일시정지</button>
+  <button class="btn ghost" id="pause" type="button" data-i="pause"></button>
 </header>
 <main id="main">
   <canvas id="c"></canvas>
   <div class="mash" id="mash" hidden>
-    <div>바늘이 살을 파고든다. 연타해!</div>
+    <div data-i="mash"></div>
     <span class="bar"><i id="esc"></i></span>
   </div>
-  <div class="ov" id="start">
+  <div class="ov" id="lobby">
+    <div class="center">
+      <h2 class="title" aria-label="BAITED"><span>B</span><span>A</span><span>I</span><span>T</span><span>E</span><span>D</span></h2>
+      <p class="tag" data-i="tag"></p>
+      <div class="menu">
+        <button class="btn" id="go" type="button" data-i="start"></button>
+        <button class="btn" id="openSet" type="button" data-i="settings"></button>
+      </div>
+      <p class="lobbest" id="lobbest"></p>
+    </div>
+  </div>
+  <div class="ov" id="settings" hidden>
     <div class="card">
-      <h2>덥석</h2>
-      <p>달이 붉게 뜬 밤. 바다는 깊고, 아래로 갈수록 무언가 기다린다.</p>
-      <ul>
-        <li>마우스나 손가락, 방향키로 헤엄쳐요. 아래로 내려가면 더 깊은 바다가 나와요.</li>
-        <li>오래 살아남는 게 목표예요. 배고픔 게이지가 바닥나면 굶어 죽으니 계속 먹어야 해요.</li>
-        <li class="warn">위에서 가는 줄로 내려온 먹이는 <b>미끼</b>예요. 물면 끌려 올라가요. 걸리면 스페이스나 탭 연타.</li>
-        <li class="warn"><b>상어</b>는 쫓아와 삼켜요. 심해의 빛 중 일부는 <b>아귀</b>의 미끼예요.</li>
-        <li class="warn">가장 깊은 곳엔 <b>대왕오징어</b>가 있어요. 눈이 붉게 빛나면 촉수가 날아와요.</li>
-        <li class="warn">분홍빛 <b>해파리</b>에 쏘이면 잠깐 몸이 마비돼요.</li>
-        <li>깊을수록 어둡고 위험하지만 낚싯바늘은 닿지 않아요. 시간이 갈수록 바다는 더 사나워져요.</li>
-      </ul>
-      <button class="btn" id="go" type="button">물속으로</button>
+      <h2 data-i="settings"></h2>
+      <h3 data-i="lang"></h3>
+      <div class="langs" id="langs">
+        <button class="btn" type="button" data-l="ko">한국어</button>
+        <button class="btn" type="button" data-l="en">English</button>
+        <button class="btn" type="button" data-l="zh">中文</button>
+      </div>
+      <h3 data-i="howto"></h3>
+      <ul id="howto"></ul>
+      <button class="btn" id="closeSet" type="button" data-i="back"></button>
     </div>
   </div>
   <div class="ov" id="over" hidden>
     <div class="card">
-      <h2 id="ovT" class="drip">잡혔다</h2>
+      <h2 id="ovT" class="drip"></h2>
       <p id="ovS" class="dim"></p>
       <p class="big" id="ovL"></p>
       <p id="ovB"></p>
-      <button class="btn" id="again" type="button">다시 태어나기</button>
+      <div class="row"><button class="btn" id="again" type="button" data-i="again"></button><button class="btn ghost" id="toLobby" type="button" data-i="lobby"></button></div>
     </div>
   </div>
   <div class="ov" id="paused" hidden>
-    <div class="card"><h2>숨죽이는 중</h2><p class="dim">그들도 잠시 기다려 줄 거예요.</p><button class="btn" id="resume" type="button">계속하기</button></div>
+    <div class="card"><h2 data-i="paused"></h2><p class="dim" data-i="pausedSub"></p>
+      <div class="row"><button class="btn" id="resume" type="button" data-i="resume"></button><button class="btn ghost" id="toLobby2" type="button" data-i="lobby"></button></div></div>
   </div>
 </main>
 <script>
@@ -101,7 +129,26 @@ const dark=document.createElement('canvas'),dg=dark.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=800,H=600,DPR=1,PIX=3,LW=1,LH=1,camY=0;
 const S=60,WORLD=5400,MAXLINE=2600,MPP=.25; // surface y, world depth (px), deepest hook, metres per px
-const ZONES=[[150,'표층'],[500,'약광층'],[1000,'심층'],[1e9,'심해']];
+const ZONES=[[150],[500],[1000],[1e9]];
+const T={
+ko:{time:'생존',hunger:'배고픔',depth:'수심',best:'최고',pause:'일시정지',mash:'바늘이 살을 파고든다. 연타해!',tag:'한 입의 대가는 목숨이다.',start:'시작',settings:'설정',lang:'언어',howto:'살아남는 법',back:'돌아가기',again:'다시 시작',lobby:'로비로',paused:'숨죽이는 중',pausedSub:'그들도 잠시 기다려 줄 거예요.',resume:'계속하기',
+ zones:['표층','약광층','심층','심해'],spit:'퉤. 살점과 함께 뱉었다',stung:'쏘였다. 몸이 굳는다',hooked:'...바늘이다',
+ death:{hook:['잡혔다','물 밖은 숨이 막힌다','오늘 밤의 제물'],eaten:['먹혔다','어둠이 입을 벌렸다','한 입 거리'],squid:['끌려 들어갔다','심연의 팔','빠져나갈 수 없다'],starve:['굶주림','배가 텅 비었다','가라앉는 빈 몸']},
+ stats:(e,k,m)=>`먹이 ${e}개 · 바늘 뱉기 ${k}번 · 최대 수심 ${m}m`,survived:t=>`생존 ${t}`,newrec:'새 기록',bestrec:(t,m)=>`최고 기록 ${t} · ${m}m`,sky:(t,m)=>`최고 생존 ${t} · 최대 수심 ${m}m`,
+ help:['마우스나 손가락, 방향키로 헤엄쳐요. 아래로 내려가면 깊은 바다가 나와요.','오래 살아남는 게 목표예요. 배고픔 게이지가 바닥나면 굶어 죽으니 계속 먹어야 해요.','!가는 줄에 매달린 먹이는 <b>미끼</b>예요. 물면 끌려 올라가요. 걸리면 스페이스나 탭을 연타하세요.','!<b>상어</b>는 쫓아와 삼켜요. 심해의 빛 중 일부는 <b>아귀</b>의 미끼예요.','!가장 깊은 곳엔 <b>대왕오징어</b>가 있어요. 눈이 붉게 빛나면 촉수가 날아와요.','!분홍빛 <b>해파리</b>에 쏘이면 잠깐 몸이 마비돼요.','깊을수록 어둡고 위험하지만 낚싯바늘은 닿지 않아요. 시간이 갈수록 바다는 더 사나워져요.']},
+en:{time:'Survived',hunger:'Hunger',depth:'Depth',best:'Best',pause:'Pause',mash:'The hook digs in. Mash to break free!',tag:'One bite is all it takes.',start:'Start',settings:'Settings',lang:'Language',howto:'How to survive',back:'Back',again:'Try again',lobby:'Lobby',paused:'Holding still',pausedSub:'They will wait. For now.',resume:'Resume',
+ zones:['Sunlit','Twilight','Midnight','Abyss'],spit:'Spat it out. With flesh.',stung:'Stung. Your body locks up.',hooked:'...a hook.',
+ death:{hook:['Caught','The air burns','Tonight\'s catch'],eaten:['Devoured','The dark opened its mouth','Just a mouthful'],squid:['Dragged under','Arms of the abyss','No way out'],starve:['Starved','Empty inside','Sinking, hollow']},
+ stats:(e,k,m)=>`Ate ${e} · Hooks escaped ${k} · Deepest ${m}m`,survived:t=>`Survived ${t}`,newrec:'New record',bestrec:(t,m)=>`Best ${t} · ${m}m`,sky:(t,m)=>`BEST ${t} · DEEPEST ${m}m`,
+ help:['Swim with the mouse, a finger or the arrow keys. Head down to reach the deep sea.','Survive as long as you can. Keep eating: when the hunger bar runs out, you starve.','!Food hanging from a thin line is <b>bait</b>. Bite it and you get reeled up. If hooked, mash Space or tap.','!<b>Sharks</b> chase you and swallow you whole. Some lights in the deep belong to <b>anglerfish</b>.','!A <b>giant squid</b> waits at the bottom. When its eye flashes red, the tentacles come.','!Pink <b>jellyfish</b> stun you for a moment.','The deeper you go, the darker and deadlier it gets, but hooks can\'t reach you there. The sea grows crueler over time.']},
+zh:{time:'生存',hunger:'饱腹',depth:'深度',best:'最佳',pause:'暂停',mash:'鱼钩刺入血肉，快连打！',tag:'一口，便是一命。',start:'开始',settings:'设置',lang:'语言',howto:'生存指南',back:'返回',again:'再来一次',lobby:'返回大厅',paused:'屏息中',pausedSub:'它们会等你。暂时。',resume:'继续',
+ zones:['表层','弱光层','深层','深渊'],spit:'吐出来了，连着血肉。',stung:'被蜇了，身体僵住了。',hooked:'……是鱼钩。',
+ death:{hook:['被钓上了','空气在灼烧','今晚的祭品'],eaten:['被吞噬','黑暗张开了嘴','一口而已'],squid:['被拖入深渊','深渊之臂','无处可逃'],starve:['饿死了','腹中空空','空壳下沉']},
+ stats:(e,k,m)=>`进食 ${e} · 挣脱鱼钩 ${k} 次 · 最深 ${m}m`,survived:t=>`生存 ${t}`,newrec:'新纪录',bestrec:(t,m)=>`最佳纪录 ${t} · ${m}m`,sky:(t,m)=>`最佳生存 ${t} · 最深 ${m}m`,
+ help:['用鼠标、手指或方向键游动。往下游就能到达深海。','尽可能活得更久。要不停进食，饱腹值耗尽就会饿死。','!挂在细线上的食物是<b>诱饵</b>。咬下就会被钓上去。上钩后请连打空格或点击屏幕。','!<b>鲨鱼</b>会追上来把你整个吞掉。深海中的一些光是<b>鮟鱇鱼</b>的诱饵。','!最深处潜伏着<b>大王乌贼</b>。它的眼睛闪红光时，触手就会袭来。','!碰到粉色<b>水母</b>会短暂麻痹。','越深越黑越危险，但鱼钩够不到那里。时间越久，大海越凶残。']}};
+let LANG='ko';try{LANG=localStorage.getItem('baited-lang')||(/^zh/i.test(navigator.language)?'zh':/^ko/i.test(navigator.language)?'ko':'en')}catch(e){}
+const tr=()=>T[LANG]||T.ko;
+let FONT='Galmuri11, monospace',lastHud='';
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const q=v=>Math.round(v/PIX),Y=v=>Math.round((v-camY)/PIX);
 const meters=y=>Math.max(0,Math.round((y-S)*MPP));
@@ -110,6 +157,14 @@ const dz=y=>clamp((y-S)/(WORLD-S),0,1);
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 let best=0,bestD=0;try{best=+localStorage.getItem('dupseok-time')||0;bestD=+localStorage.getItem('dupseok-bestd')||0}catch(e){}
 $('best').textContent=fmt(best);$('bestD').textContent=bestD;
+function applyLang(l){
+  if(T[l])LANG=l;try{localStorage.setItem('baited-lang',LANG)}catch(e){}
+  document.documentElement.lang=LANG;FONT=LANG==='zh'?'"ZCOOL QingKe HuangYou", Galmuri11, monospace':'Galmuri11, monospace';
+  const L=tr();document.querySelectorAll('[data-i]').forEach(e=>{e.textContent=L[e.dataset.i]});
+  $('howto').innerHTML=L.help.map(h=>h[0]==='!'?`<li class="warn">${h.slice(1)}</li>`:`<li>${h}</li>`).join('');
+  document.querySelectorAll('#langs .btn').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===LANG));
+  $('lobbest').textContent=L.sky(fmt(best),bestD);lastHud='';
+}
 
 function resize(){
   const r=main.getBoundingClientRect();W=Math.max(320,r.width);H=Math.max(300,r.height);
@@ -309,18 +364,21 @@ function struggle(){
   if(escP>=1){
     escapes++;state='play';P.inv=2;
     hookB.st='up';hookB.snapped=true;hookB=null;escP=0;$('mash').hidden=true;
-    blood(P.x,P.y,14);say(P.x,P.y-30,'퉤. 살점과 함께 뱉었다','#7fa66a');
+    blood(P.x,P.y,14);say(P.x,P.y-30,tr().spit,'#7fa66a');
   }
 }
 
 // ---------- flow ----------
-function startGame(){reset();state='play';$('start').hidden=true;$('over').hidden=true}
-$('go').onclick=startGame;$('again').onclick=startGame;
+function startGame(){reset();state='play';for(const id of['lobby','settings','over','paused'])$(id).hidden=true}
+function goLobby(){reset();state='start';$('mash').hidden=true;for(const id of['settings','over','paused'])$(id).hidden=true;$('lobby').hidden=false}
+$('go').onclick=startGame;$('again').onclick=startGame;$('toLobby').onclick=goLobby;$('toLobby2').onclick=goLobby;
+$('openSet').onclick=()=>{$('lobby').hidden=true;$('settings').hidden=false};
+$('closeSet').onclick=()=>{$('settings').hidden=true;$('lobby').hidden=false};
+document.querySelectorAll('#langs .btn').forEach(b=>b.onclick=()=>applyLang(b.dataset.l));
 function togglePause(){if(state==='play'||state==='hooked'){state='pause:'+state;$('paused').hidden=false}else if(state.startsWith('pause:')){state=state.slice(6);$('paused').hidden=true}}
 $('pause').onclick=togglePause;$('resume').onclick=togglePause;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='play'||state==='hooked'))togglePause()});
 
-const DEATH={hook:['잡혔다','물 밖은 숨이 막힌다','오늘 밤의 제물'],eaten:['먹혔다','어둠이 입을 벌렸다','한 입 거리'],squid:['끌려 들어갔다','심연의 팔','빠져나갈 수 없다'],starve:['굶주림','배가 텅 비었다','가라앉는 빈 몸']};
 function die(cause,who){
   if(state==='over')return;
   state='over';$('mash').hidden=true;flash=1;shake=.5;P.cause=cause;P.killer=who||null;
@@ -330,10 +388,10 @@ function die(cause,who){
   if(maxD>bestD){bestD=maxD;nb=true}
   try{localStorage.setItem('dupseok-time',best.toFixed(1));localStorage.setItem('dupseok-bestd',bestD)}catch(e){}
   $('best').textContent=fmt(best);$('bestD').textContent=bestD;
-  const L=DEATH[cause];$('ovT').textContent=L[Math.floor(Math.random()*L.length)];
-  $('ovS').textContent=`먹이 ${eaten}개 · 바늘 뱉기 ${escapes}번 · 최대 수심 ${maxD}m`;
-  $('ovL').textContent=`생존 ${fmt(P.alive)}`;
-  $('ovB').textContent=nb?'새 기록':`최고 기록 ${fmt(best)} · ${bestD}m`;
+  const L=tr().death[cause];$('ovT').textContent=L[Math.floor(Math.random()*L.length)];
+  const TL=tr();$('ovS').textContent=TL.stats(eaten,escapes,maxD);
+  $('ovL').textContent=TL.survived(fmt(P.alive));
+  $('ovB').textContent=nb?TL.newrec:TL.bestrec(fmt(best),bestD);$('lobbest').textContent=TL.sky(fmt(best),bestD);
   setTimeout(()=>{const o=$('ovT');o.classList.remove('drip');void o.offsetWidth;o.classList.add('drip');$('over').hidden=false},1100);
 }
 function say(x,y,s,c){texts.push({x,y,s,c,l:1.6})}
@@ -436,7 +494,7 @@ function update(dt){
       if(state==='play'&&P.inv<=0&&Math.hypot(P.x-j.x,P.y-(j.y+j.r*.4))<j.r*.75+P.r*.5){
         P.stun=1.6;P.inv=2.4;flash=.5;shake=.3;
         P.vx=(P.x-j.x)*2;P.vy=(P.y-j.y)*2;
-        say(P.x,P.y-30,'쏘였다. 몸이 굳는다','#ff7ad1');
+        say(P.x,P.y-30,tr().stung,'#ff7ad1');
         for(let i=0;i<10;i++)parts.push({x:P.x,y:P.y,vx:rnd(-70,70),vy:rnd(-70,70),l:.7,c:'#ff7ad1'});
       }
       if(Math.abs(j.y-(camY+H/2))>H*2)j.dead=true;
@@ -452,7 +510,7 @@ function update(dt){
     if(b!==hookB)b.x+=(rodX+Math.sin(b.t*1.1)*10-b.x)*Math.min(1,dt*1.5);
     if(state==='play'&&b.st!=='up'&&P.inv<=0&&b.r<=P.r*.85&&Math.hypot(b.x-P.x,b.y-P.y)<P.r+b.r*.5){
       state='hooked';hookB=b;escP=0;$('mash').hidden=false;flash=.6;shake=.3;
-      say(P.x,P.y-30,'...바늘이다','#ff3b52');
+      say(P.x,P.y-30,tr().hooked,'#ff3b52');
     }
   }
   baits=baits.filter(b=>!b.gone);
@@ -475,12 +533,11 @@ function eat(r,x,y){
   P.food=Math.min(1,P.food+.1+.3*Math.min(1,r/P.r));eaten++;
   for(let i=0;i<5;i++)parts.push({x,y,vx:rnd(-50,50),vy:rnd(-50,50),l:.5,c:'#c9c19a'});
 }
-let lastHud='';
 function hud(){
   if(!P)return;
   const m=meters(P.y),k=Math.floor(P.alive)+'|'+P.food.toFixed(2)+escP.toFixed(2)+m;if(k===lastHud)return;lastHud=k;
   $('time').textContent=fmt(P.alive);$('xp').style.width=(P.food*100)+'%';$('xp').style.background=P.food<.3?'#b3122b':'';$('esc').style.width=(escP*100)+'%';
-  $('dep').textContent=m;$('zone').textContent=ZONES[zoneOf(P.y)][1];
+  $('dep').textContent=m;$('zone').textContent=tr().zones[zoneOf(P.y)];
 }
 
 // ---------- draw (low-res pixel buffer) ----------
@@ -609,13 +666,13 @@ function draw(){
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
   const sx=shake>0?Math.round(rnd(-1,1))*PIX:0,sy=shake>0?Math.round(rnd(-1,1))*PIX:0;
   ctx.drawImage(low,sx,sy,LW*PIX,LH*PIX);
-  ctx.font='22px Galmuri11, monospace';ctx.textAlign='center';
+  ctx.font='22px '+FONT;ctx.textAlign='center';
   if(texts)for(const x of texts){const yy=Math.round(x.y-camY);ctx.globalAlpha=Math.min(1,x.l);ctx.fillStyle='#000';ctx.fillText(x.s,Math.round(x.x)+2,yy+2);ctx.fillStyle=x.c;ctx.fillText(x.s,Math.round(x.x),yy)}
   ctx.globalAlpha=1;
   // personal best, small, up in the sky by the boats
   const skyY=S-camY;
-  if(skyY>14){ctx.font='13px Galmuri11, monospace';ctx.textAlign='left';ctx.globalAlpha=.8;
-    const tx=`최고 생존 ${fmt(best)} · 최대 수심 ${bestD}m`;ctx.fillStyle='#000';ctx.fillText(tx,13,skyY-37);ctx.fillStyle='#e8c9a8';ctx.fillText(tx,12,skyY-38);ctx.globalAlpha=1}
+  if(skyY>14&&state!=='start'){ctx.font='13px '+FONT;ctx.textAlign='left';ctx.globalAlpha=.8;
+    const tx=tr().sky(fmt(best),bestD);ctx.fillStyle='#000';ctx.fillText(tx,13,skyY-37);ctx.fillStyle='#e8c9a8';ctx.fillText(tx,12,skyY-38);ctx.globalAlpha=1}
   // depth gauge on the right edge
   if(P&&state!=='start'){
     const gx=W-18,gt=16,gh=H-32;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(gx-3,gt,6,gh);
@@ -628,7 +685,7 @@ function draw(){
 // ---------- loop ----------
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(P&&!state.startsWith('pause'))update(dt);draw();requestAnimationFrame(loop)}
-reset();state='start';requestAnimationFrame(loop);
+applyLang(LANG);reset();state='start';requestAnimationFrame(loop);
 }
 </script>
 </body>
