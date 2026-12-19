@@ -158,6 +158,7 @@ const q=v=>Math.round(v/PIX),Y=v=>Math.round((v-camY)/PIX);
 const meters=y=>Math.max(0,Math.round((y-S)*MPP));
 const zoneOf=y=>{const m=meters(y);return ZONES.findIndex(z=>m<z[0])};
 const dz=y=>clamp((y-S)/(WORLD-S),0,1);
+const abyss=y=>clamp((dz(y)-.75)/.25,0,1); // the last ~330m: hardest part of the sea
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 let best=0,bestD=0;try{best=+localStorage.getItem('dupseok-time')||0;bestD=+localStorage.getItem('dupseok-bestd')||0}catch(e){}
 $('best').textContent=fmt(best);$('bestD').textContent=bestD;
@@ -337,7 +338,7 @@ function newBait(b){
 }
 function newPred(){
   const z=dz(P.y),side=Math.random()<.5?-1:1,[a,b]=viewY();
-  const squid=z>.6&&Math.random()<.4&&!preds.some(p=>p.kind==='squid'),angler=!squid&&z>.25&&Math.random()<(z<.55?.4:.65);
+  const ab=abyss(P.y),squid=z>.6&&Math.random()<.4+ab*.25&&preds.filter(p=>p.kind==='squid').length<(ab>.4?2:1),angler=!squid&&z>.25&&Math.random()<(z<.55?.4:.65);
   const kind=squid?'squid':angler?'angler':'shark';
   if(squid)return{kind,r:rnd(150,190),x:rnd(60,W-60),y:clamp(Math.random()<.5?camY-H*.3:camY+H*1.3,S+200,WORLD-80),dir:1,t:rnd(0,9),vx:0,vy:0,ph:'idle',cd:rnd(2,4),reach:0,ux:1,uy:0,k:0};
   const r=angler?rnd(28,36):rnd(115,155); // real scale: great white ~10-20x a small fish, deep-sea anglerfish ~2x, giant squid bigger than any shark
@@ -439,7 +440,7 @@ function update(dt){
       if(f.x<-80||f.x>W+80||f.y<va-H||f.y>vb+H)f.dead=true;
     }
     foods=foods.filter(f=>!f.dead);
-    const want=Math.round((16+W/120)*(z<.13?Math.max(.15,1-P.alive/160):1-z*.25)); // the shallows get fished out
+    const want=Math.round((16+W/120)*(z<.13?Math.max(.15,1-P.alive/160):1-z*.25-abyss(P.y)*.3)); // the shallows get fished out, the very bottom is barren
     while(foods.length<want)foods.push(newFood(Math.random()<.4));
     if(foods.length>want){const f=foods.find(f=>Math.abs(f.y-P.y)>H*.55||Math.abs(f.x-P.x)>W*.45);if(f)f.dead=true}
     spawnT-=dt;
@@ -455,9 +456,9 @@ function update(dt){
       for(const f of foods)if(f.y<net.y&&f.x>=Math.min(back,net.x)&&f.x<=Math.max(back,net.x))f.dead=true;
       if(net.dir>0?back>W:back<0){net.ph='idle';net.n++;net.cd=rnd(32,46)-d*10;$('netw').hidden=true;say(P.x,P.y-30,tr().netpass,'#d8cfb4')}}
     // predators
-    const wantP=P.alive<6?0:1+Math.floor(z*3.2+d*1.5);
+    const wantP=P.alive<6?0:1+Math.floor(z*3.2+d*1.5+abyss(P.y)*3);
     if(preds.length<wantP&&Math.random()<dt*.6)preds.push(newPred());
-    const wantJ=Math.round(1+z*6);
+    const wantJ=Math.round(1+z*6+abyss(P.y)*4);
     if(jellies.length<wantJ&&Math.random()<dt*.8)jellies.push(newJelly());
   }
   if(live||state==='over'){
@@ -466,7 +467,15 @@ function update(dt){
       if(p.kind==='shark'){
         p.cool=Math.max(0,p.cool-dt);
         const mx=p.x+p.dir*p.r*.9,my=p.y+p.r*.17,mdx=P.x-mx,mdy=P.y-my,md=Math.hypot(mdx,mdy)||1;
-        if(state==='play'&&md<430&&p.cool<=0&&P.inv<=0){p.chase+=dt;const s=150;p.vx+=(mdx/md*s-p.vx)*dt*1.6;p.vy+=(mdy/md*s*.8-p.vy)*dt*1.6;if(p.chase>5){p.chase=0;p.cool=4}}
+        p.bcd=Math.max(0,(p.bcd||0)-dt);
+        if(p.burst>0){p.burst-=dt;p.vx=p.bx*340;p.vy=p.by*340} // ambush lunge
+        else if(state==='play'&&md<560&&p.cool<=0&&P.inv<=0){
+          p.chase+=dt;const s=170+d*40;
+          // lead the target: aim where the fish is going
+          const ax=mdx+P.vx*.35,ay=mdy+P.vy*.35,am=Math.hypot(ax,ay)||1;
+          p.vx+=(ax/am*s-p.vx)*dt*2.2;p.vy+=(ay/am*s*.85-p.vy)*dt*2.2;
+          if(md<230&&p.bcd<=0){p.burst=.5;p.bcd=2.2;p.bx=ax/am;p.by=ay/am;shake=.2}
+          if(p.chase>8){p.chase=0;p.cool=2.5}}
         else{p.chase=0;p.vy*=1-dt;if(Math.abs(p.vx)<30)p.vx=(p.dir||1)*rnd(40,60)}
         p.x+=p.vx*dt;p.y=clamp(p.y+p.vy*dt,S+p.r,WORLD-20);if(Math.abs(p.vx)>3)p.dir=p.vx>0?1:-1;
         if(p.x<-p.r*4||p.x>W+p.r*4)p.dead=true;
@@ -475,10 +484,10 @@ function update(dt){
         if(p.ph==='idle'&&Math.abs(dx)>p.r*.5)p.dir=dx>0?1:-1;
         p.x=clamp(p.x+p.vx*dt,0,W);p.y=clamp(p.y+p.vy*dt,S+p.r,WORLD-30);
         const hx=p.x+p.dir*p.r*.7,hy=p.y;p.hx=hx;p.hy=hy;
-        if(p.ph==='idle'){p.cd-=dt;if(state==='play'&&p.cd<=0&&dist<p.r*2.6){p.ph='wind';p.k=.9}}
+        if(p.ph==='idle'){p.cd-=dt;if(state==='play'&&p.cd<=0&&dist<p.r*(2.6+abyss(p.y)*.8)){p.ph='wind';p.k=.9-abyss(p.y)*.25}}
         else if(p.ph==='wind'){p.k-=dt;if(p.k<=0){p.ph='out';const m=Math.hypot(P.x-hx,P.y-hy)||1;p.ux=(P.x-hx)/m;p.uy=(P.y-hy)/m;p.reach=0;shake=.15}}
         else if(p.ph==='out'){p.reach+=p.r*9*dt;if(p.reach>=p.r*3)p.ph='back'}
-        else{p.reach-=p.r*2.5*dt;if(p.reach<=0){p.reach=0;p.ph='idle';p.cd=rnd(1.2,2.6)}}
+        else{p.reach-=p.r*2.5*dt;if(p.reach<=0){p.reach=0;p.ph='idle';p.cd=rnd(1.2,2.6)*(1-abyss(p.y)*.45)}}
         if(state==='play'&&P.inv<=0&&p.reach>0){const s2=clamp((P.x-hx)*p.ux+(P.y-hy)*p.uy,0,p.reach),cx=hx+p.ux*s2,cy=hy+p.uy*s2;
           if(Math.hypot(P.x-cx,P.y-cy)<P.r*.7+4){die('squid',p);p.ph='back'}}
       }else{
@@ -493,7 +502,7 @@ function update(dt){
       }
       if(state==='play'&&P.inv<=0){
         let hit=false;
-        if(p.kind==='shark')hit=Math.hypot(P.x-(p.x+p.dir*p.r*.9),P.y-(p.y+p.r*.17))<p.r*.22+P.r*.6;
+        if(p.kind==='shark')hit=Math.hypot(P.x-(p.x+p.dir*p.r*.9),P.y-(p.y+p.r*.17))<p.r*.26+P.r*.6;
         else if(p.kind==='angler')hit=Math.hypot(P.x-(p.x+p.dir*p.r*.34),P.y-p.y)<p.r*.45+P.r*.5;
         else{const ex=(P.x-(p.x+p.dir*p.r*.1))/(p.r*1.35),ey=(P.y-p.y)/(p.r*.42);hit=ex*ex+ey*ey<1}
         if(hit){die(p.kind==='squid'?'squid':'eaten',p);p.vx*=.2;p.vy*=.2}
@@ -638,11 +647,11 @@ function draw(){
   }
   // darkness: deeper is darker, light only around the fish
   dg.globalCompositeOperation='source-over';dg.clearRect(0,0,LW,LH);
-  dg.fillStyle=`rgba(1,2,2,${Math.min(.93,.64+.27*z+.04*d)})`;dg.fillRect(0,Math.max(0,LS),LW,LH);
+  dg.fillStyle=`rgba(1,2,2,${Math.min(.96,.64+.27*z+.04*d+abyss(P.y)*.05)})`;dg.fillRect(0,Math.max(0,LS),LW,LH);
   dg.globalCompositeOperation='destination-out';
   if(LS>-60)for(let i=0;i<4;i++){dg.fillStyle='rgba(0,0,0,.28)';dg.fillRect(0,LS,LW,Math.round((40+40*i)/PIX*(1-d*.5)))}
   if(P){
-    const R=H*(.4-.17*z-.06*d)/PIX,cx=q(P.x),cy=Y(P.y);
+    const R=H*(.4-.17*z-.06*d-.07*(P?abyss(P.y):0))/PIX,cx=q(P.x),cy=Y(P.y);
     for(let i=0;i<5;i++){const rr=Math.round(R*(1-i*.17));dg.fillStyle='rgba(0,0,0,.24)';
       for(let y=-rr;y<=rr;y++){const w=Math.floor(Math.sqrt(rr*rr-y*y));dg.fillRect(cx-w,cy+y,w*2+1,1)}}
   }
