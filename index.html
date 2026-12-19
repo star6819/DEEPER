@@ -468,13 +468,14 @@ function update(dt){
         p.cool=Math.max(0,p.cool-dt);
         const mx=p.x+p.dir*p.r*.9,my=p.y+p.r*.17,mdx=P.x-mx,mdy=P.y-my,md=Math.hypot(mdx,mdy)||1;
         p.bcd=Math.max(0,(p.bcd||0)-dt);
-        if(p.burst>0){p.burst-=dt;p.vx=p.bx*340;p.vy=p.by*340} // ambush lunge
+        if(p.wind>0){p.wind-=dt;p.vx*=1-dt*4;p.vy*=1-dt*4;if(p.wind<=0)p.burst=.4} // tell: slows down before lunging
+        else if(p.burst>0){p.burst-=dt;p.vx=p.bx*260;p.vy=p.by*260} // short lunge, dodgeable sideways
         else if(state==='play'&&md<560&&p.cool<=0&&P.inv<=0){
-          p.chase+=dt;const s=170+d*40;
+          p.chase+=dt;const s=125+d*30; // always slower than the fish (210)
           // lead the target: aim where the fish is going
           const ax=mdx+P.vx*.35,ay=mdy+P.vy*.35,am=Math.hypot(ax,ay)||1;
           p.vx+=(ax/am*s-p.vx)*dt*2.2;p.vy+=(ay/am*s*.85-p.vy)*dt*2.2;
-          if(md<230&&p.bcd<=0){p.burst=.5;p.bcd=2.2;p.bx=ax/am;p.by=ay/am;shake=.2}
+          if(md<190&&p.bcd<=0){p.wind=.35;p.bcd=3.2;p.bx=mdx/md;p.by=mdy/md}
           if(p.chase>8){p.chase=0;p.cool=2.5}}
         else{p.chase=0;p.vy*=1-dt;if(Math.abs(p.vx)<30)p.vx=(p.dir||1)*rnd(40,60)}
         p.x+=p.vx*dt;p.y=clamp(p.y+p.vy*dt,S+p.r,WORLD-20);if(Math.abs(p.vx)>3)p.dir=p.vx>0?1:-1;
@@ -676,7 +677,7 @@ function draw(){
       g.fillRect(q(p.x+p.dir*p.r*.35)-1,Y(p.y-p.r*.12),2,2)}
     for(const f of foods)if(f.type==='plankton'){const big=f.r>P.r*.85;glowDot(q(f.x),Y(f.y),f.r>6,(.6+.4*Math.sin(f.t*3))*.4,big?'#5aa078':'#8ce6aa',big?'#4f8a68':'#b6f5c8')}
     for(const p of preds)if(p.kind==='angler')glowDot(q(p.x+p.dir*p.r*1.25),Y(p.y-p.r*.35+Math.sin(p.t*2)*3),true,(.6+.4*Math.sin(p.t*3))*.45,'#8ce6aa','#c6ffd6');
-    for(const p of preds)if(p.kind==='shark'&&p.chase>0){g.fillStyle='#ff1a2e';g.fillRect(q(p.x+p.dir*p.r*.74),Y(p.y-p.r*.12),1,1)}
+    for(const p of preds)if(p.kind==='shark'&&(p.chase>0||p.wind>0)){const w=p.wind>0;g.fillStyle=w&&Math.floor(t*20)%2?'#fff':'#ff1a2e';g.fillRect(q(p.x+p.dir*p.r*.74)-(w?1:0),Y(p.y-p.r*.12)-(w?1:0),w?3:1,w?3:1)}
     for(const j of jellies)drawJelly(j);
     for(const b of baits)if((b!==hookB||state==='over')&&b.glint<.3){const a=(1-b.glint/.3)*(1-d*.55),x=q(b.x+b.r*.7),y=Y(b.y+b.r*.4);
       g.fillStyle=`rgba(255,255,240,${a})`;g.fillRect(x-2,y,5,1);g.fillRect(x,y-2,1,5)}
