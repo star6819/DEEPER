@@ -60,6 +60,9 @@ html[lang=zh] body,html[lang=zh] .btn,html[lang=zh] .card h2,html[lang=zh] .mash
 .card h3{font-size:16px;font-weight:400;color:#8a8574;margin:16px 0 4px}
 .row{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
 .center{text-align:center}
+.netw{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:1;pointer-events:none;font-size:18px;color:#ffd0c0;background:rgba(90,0,12,.85);padding:6px 14px;box-shadow:0 0 0 2px #ff3b52;animation:blink .5s steps(2) infinite;white-space:nowrap}
+.netw[hidden]{display:none}
+@keyframes blink{50%{opacity:.55}}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.title span{animation:none}}
 @media(max-width:600px){h1{font-size:26px}.hud{gap:10px;font-size:12px}.bar{width:70px}.card h2{font-size:34px}}
@@ -78,6 +81,7 @@ html[lang=zh] body,html[lang=zh] .btn,html[lang=zh] .card h2,html[lang=zh] .mash
 </header>
 <main id="main">
   <canvas id="c"></canvas>
+  <div class="netw" id="netw" hidden data-i="netwarn"></div>
   <div class="mash" id="mash" hidden>
     <div data-i="mash"></div>
     <span class="bar"><i id="esc"></i></span>
@@ -133,19 +137,19 @@ const ZONES=[[150],[500],[1000],[1e9]];
 const T={
 ko:{time:'생존',hunger:'배고픔',depth:'수심',best:'최고',pause:'일시정지',mash:'바늘이 살을 파고든다. 연타해!',tag:'한 입의 대가는 목숨이다.',start:'시작',settings:'설정',lang:'언어',howto:'살아남는 법',back:'돌아가기',again:'다시 시작',lobby:'로비로',paused:'숨죽이는 중',pausedSub:'그들도 잠시 기다려 줄 거예요.',resume:'계속하기',
  zones:['표층','약광층','심층','심해'],spit:'퉤. 살점과 함께 뱉었다',stung:'쏘였다. 몸이 굳는다',hooked:'...바늘이다',
- death:{hook:['잡혔다','물 밖은 숨이 막힌다','오늘 밤의 제물'],eaten:['먹혔다','어둠이 입을 벌렸다','한 입 거리'],squid:['끌려 들어갔다','심연의 팔','빠져나갈 수 없다'],starve:['굶주림','배가 텅 비었다','가라앉는 빈 몸']},
+ death:{hook:['잡혔다','물 밖은 숨이 막힌다','오늘 밤의 제물'],eaten:['먹혔다','어둠이 입을 벌렸다','한 입 거리'],squid:['끌려 들어갔다','심연의 팔','빠져나갈 수 없다'],starve:['굶주림','배가 텅 비었다','가라앉는 빈 몸'],net:['그물에 걸렸다','빠져나갈 틈이 없다','한꺼번에 끌려 올라갔다']},netwarn:'저인망이 내려온다. 붉은 선 아래로 잠수해!',netpass:'그물이 지나갔다',
  stats:(e,k,m)=>`먹이 ${e}개 · 바늘 뱉기 ${k}번 · 최대 수심 ${m}m`,survived:t=>`생존 ${t}`,newrec:'새 기록',bestrec:(t,m)=>`최고 기록 ${t} · ${m}m`,sky:(t,m)=>`최고 생존 ${t} · 최대 수심 ${m}m`,
- help:['마우스나 손가락, 방향키로 헤엄쳐요. 아래로 내려가면 깊은 바다가 나와요.','오래 살아남는 게 목표예요. 배고픔 게이지가 바닥나면 굶어 죽으니 계속 먹어야 해요.','!가는 줄에 매달린 먹이는 <b>미끼</b>예요. 물면 끌려 올라가요. 걸리면 스페이스나 탭을 연타하세요.','!<b>상어</b>는 쫓아와 삼켜요. 심해의 빛 중 일부는 <b>아귀</b>의 미끼예요.','!가장 깊은 곳엔 <b>대왕오징어</b>가 있어요. 눈이 붉게 빛나면 촉수가 날아와요.','!분홍빛 <b>해파리</b>에 쏘이면 잠깐 몸이 마비돼요.','깊을수록 어둡고 위험하지만 낚싯바늘은 닿지 않아요. 시간이 갈수록 바다는 더 사나워져요.']},
+ help:['마우스나 손가락, 방향키로 헤엄쳐요. 아래로 내려가면 깊은 바다가 나와요.','오래 살아남는 게 목표예요. 배고픔 게이지가 바닥나면 굶어 죽으니 계속 먹어야 해요.','!가는 줄에 매달린 먹이는 <b>미끼</b>예요. 물면 끌려 올라가요. 걸리면 스페이스나 탭을 연타하세요.','!<b>상어</b>는 쫓아와 삼켜요. 심해의 빛 중 일부는 <b>아귀</b>의 미끼예요.','!가장 깊은 곳엔 <b>대왕오징어</b>가 있어요. 눈이 붉게 빛나면 촉수가 날아와요.','!분홍빛 <b>해파리</b>에 쏘이면 잠깐 몸이 마비돼요.','!가끔 <b>저인망 그물</b>이 얕은 바다를 훑고 지나가요. 경고가 뜨면 붉은 선보다 깊이 잠수하세요. 그물은 갈수록 더 깊이 내려와요.','얕은 바다의 먹이는 시간이 갈수록 사라지고, 깊은 곳의 먹이일수록 배가 더 불러요.','깊을수록 어둡고 위험하지만 낚싯바늘은 닿지 않아요. 시간이 갈수록 바다는 더 사나워져요.']},
 en:{time:'Survived',hunger:'Hunger',depth:'Depth',best:'Best',pause:'Pause',mash:'The hook digs in. Mash to break free!',tag:'One bite is all it takes.',start:'Start',settings:'Settings',lang:'Language',howto:'How to survive',back:'Back',again:'Try again',lobby:'Lobby',paused:'Holding still',pausedSub:'They will wait. For now.',resume:'Resume',
  zones:['Sunlit','Twilight','Midnight','Abyss'],spit:'Spat it out. With flesh.',stung:'Stung. Your body locks up.',hooked:'...a hook.',
- death:{hook:['Caught','The air burns','Tonight\'s catch'],eaten:['Devoured','The dark opened its mouth','Just a mouthful'],squid:['Dragged under','Arms of the abyss','No way out'],starve:['Starved','Empty inside','Sinking, hollow']},
+ death:{hook:['Caught','The air burns','Tonight\'s catch'],eaten:['Devoured','The dark opened its mouth','Just a mouthful'],squid:['Dragged under','Arms of the abyss','No way out'],starve:['Starved','Empty inside','Sinking, hollow'],net:['Netted','No gaps in the mesh','Hauled up with the rest']},netwarn:'A trawl net is coming. Dive below the red line!',netpass:'The net has passed',
  stats:(e,k,m)=>`Ate ${e} · Hooks escaped ${k} · Deepest ${m}m`,survived:t=>`Survived ${t}`,newrec:'New record',bestrec:(t,m)=>`Best ${t} · ${m}m`,sky:(t,m)=>`BEST ${t} · DEEPEST ${m}m`,
- help:['Swim with the mouse, a finger or the arrow keys. Head down to reach the deep sea.','Survive as long as you can. Keep eating: when the hunger bar runs out, you starve.','!Food hanging from a thin line is <b>bait</b>. Bite it and you get reeled up. If hooked, mash Space or tap.','!<b>Sharks</b> chase you and swallow you whole. Some lights in the deep belong to <b>anglerfish</b>.','!A <b>giant squid</b> waits at the bottom. When its eye flashes red, the tentacles come.','!Pink <b>jellyfish</b> stun you for a moment.','The deeper you go, the darker and deadlier it gets, but hooks can\'t reach you there. The sea grows crueler over time.']},
+ help:['Swim with the mouse, a finger or the arrow keys. Head down to reach the deep sea.','Survive as long as you can. Keep eating: when the hunger bar runs out, you starve.','!Food hanging from a thin line is <b>bait</b>. Bite it and you get reeled up. If hooked, mash Space or tap.','!<b>Sharks</b> chase you and swallow you whole. Some lights in the deep belong to <b>anglerfish</b>.','!A <b>giant squid</b> waits at the bottom. When its eye flashes red, the tentacles come.','!Pink <b>jellyfish</b> stun you for a moment.','!Now and then a <b>trawl net</b> sweeps the shallows. When the warning shows, dive below the red line. Each net reaches deeper.','Food in the shallows runs out over time, and the deeper the food, the more it fills you.','The deeper you go, the darker and deadlier it gets, but hooks can\'t reach you there. The sea grows crueler over time.']},
 zh:{time:'生存',hunger:'饱腹',depth:'深度',best:'最佳',pause:'暂停',mash:'鱼钩刺入血肉，快连打！',tag:'一口，便是一命。',start:'开始',settings:'设置',lang:'语言',howto:'生存指南',back:'返回',again:'再来一次',lobby:'返回大厅',paused:'屏息中',pausedSub:'它们会等你。暂时。',resume:'继续',
  zones:['表层','弱光层','深层','深渊'],spit:'吐出来了，连着血肉。',stung:'被蜇了，身体僵住了。',hooked:'……是鱼钩。',
- death:{hook:['被钓上了','空气在灼烧','今晚的祭品'],eaten:['被吞噬','黑暗张开了嘴','一口而已'],squid:['被拖入深渊','深渊之臂','无处可逃'],starve:['饿死了','腹中空空','空壳下沉']},
+ death:{hook:['被钓上了','空气在灼烧','今晚的祭品'],eaten:['被吞噬','黑暗张开了嘴','一口而已'],squid:['被拖入深渊','深渊之臂','无处可逃'],starve:['饿死了','腹中空空','空壳下沉'],net:['落网了','网眼密不透风','和其他鱼一起被拖上去']},netwarn:'拖网来了！潜到红线以下！',netpass:'拖网过去了',
  stats:(e,k,m)=>`进食 ${e} · 挣脱鱼钩 ${k} 次 · 最深 ${m}m`,survived:t=>`生存 ${t}`,newrec:'新纪录',bestrec:(t,m)=>`最佳纪录 ${t} · ${m}m`,sky:(t,m)=>`最佳生存 ${t} · 最深 ${m}m`,
- help:['用鼠标、手指或方向键游动。往下游就能到达深海。','尽可能活得更久。要不停进食，饱腹值耗尽就会饿死。','!挂在细线上的食物是<b>诱饵</b>。咬下就会被钓上去。上钩后请连打空格或点击屏幕。','!<b>鲨鱼</b>会追上来把你整个吞掉。深海中的一些光是<b>鮟鱇鱼</b>的诱饵。','!最深处潜伏着<b>大王乌贼</b>。它的眼睛闪红光时，触手就会袭来。','!碰到粉色<b>水母</b>会短暂麻痹。','越深越黑越危险，但鱼钩够不到那里。时间越久，大海越凶残。']}};
+ help:['用鼠标、手指或方向键游动。往下游就能到达深海。','尽可能活得更久。要不停进食，饱腹值耗尽就会饿死。','!挂在细线上的食物是<b>诱饵</b>。咬下就会被钓上去。上钩后请连打空格或点击屏幕。','!<b>鲨鱼</b>会追上来把你整个吞掉。深海中的一些光是<b>鮟鱇鱼</b>的诱饵。','!最深处潜伏着<b>大王乌贼</b>。它的眼睛闪红光时，触手就会袭来。','!碰到粉色<b>水母</b>会短暂麻痹。','!<b>拖网</b>会不时扫过浅海。出现警告时，要潜到红线以下。每一次拖网都会下得更深。','浅海的食物会随时间越来越少，越深处的食物越能填饱肚子。','越深越黑越危险，但鱼钩够不到那里。时间越久，大海越凶残。']}};
 let LANG='ko';try{LANG=localStorage.getItem('baited-lang')||(/^zh/i.test(navigator.language)?'zh':/^ko/i.test(navigator.language)?'ko':'en')}catch(e){}
 const tr=()=>T[LANG]||T.ko;
 let FONT='Galmuri11, monospace',lastHud='';
@@ -304,7 +308,7 @@ function draw1(s,x,y,scale,dir,alpha){
 }
 
 // ---------- state ----------
-let P,foods,baits,boats,preds,jellies,parts,texts,motes,weeds,skulls,eyes,whale,state='start',t=0,eaten,escapes,spawnT,hookB,escP,shake,flash,maxD,kills;
+let net,P,foods,baits,boats,preds,jellies,parts,texts,motes,weeds,skulls,eyes,whale,state='start',t=0,eaten,escapes,spawnT,hookB,escP,shake,flash,maxD,kills;
 function reset(){
   P={x:W/2,y:S+160,vx:0,vy:0,r:12,dir:1,tail:0,inv:0,stun:0,food:1,alive:0};
   camY=0;foods=[];baits=[];preds=[];jellies=[];parts=[];texts=[];eaten=0;escapes=0;kills=0;spawnT=3.5;hookB=null;escP=0;shake=0;flash=0;maxD=0;
@@ -312,7 +316,7 @@ function reset(){
   motes=Array.from({length:60},()=>({x:rnd(0,W),y:rnd(0,H),s:rnd(3,10)}));
   weeds=Array.from({length:Math.ceil(W/50)},(_,i)=>({x:i*50+rnd(0,40),h:rnd(40,160),p:rnd(0,6)}));
   skulls=Array.from({length:Math.ceil(W/160)},()=>({x:rnd(30,W-30),big:Math.random()<.3}));
-  eyes=[];whale={x:-900,y:400,v:0,cool:rnd(4,9)};
+  eyes=[];whale={x:-900,y:400,v:0,cool:rnd(4,9)};net={ph:'idle',cd:28,n:0,y:0,x:0,dir:1,k:0};$('netw').hidden=true;
   for(let i=0;i<20;i++)foods.push(newFood(true));
 }
 const diff=()=>clamp(P.alive/240,0,1);
@@ -370,7 +374,7 @@ function struggle(){
 
 // ---------- flow ----------
 function startGame(){reset();state='play';for(const id of['lobby','settings','over','paused'])$(id).hidden=true}
-function goLobby(){reset();state='start';$('mash').hidden=true;for(const id of['settings','over','paused'])$(id).hidden=true;$('lobby').hidden=false}
+function goLobby(){reset();state='start';$('mash').hidden=true;$('netw').hidden=true;for(const id of['settings','over','paused'])$(id).hidden=true;$('lobby').hidden=false}
 $('go').onclick=startGame;$('again').onclick=startGame;$('toLobby').onclick=goLobby;$('toLobby2').onclick=goLobby;
 $('openSet').onclick=()=>{$('lobby').hidden=true;$('settings').hidden=false};
 $('closeSet').onclick=()=>{$('settings').hidden=true;$('lobby').hidden=false};
@@ -381,7 +385,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&(state==='
 
 function die(cause,who){
   if(state==='over')return;
-  state='over';$('mash').hidden=true;flash=1;shake=.5;P.cause=cause;P.killer=who||null;
+  state='over';$('mash').hidden=true;$('netw').hidden=true;flash=1;shake=.5;P.cause=cause;P.killer=who||null;
   if(cause!=='hook')blood(P.x,P.y,30);
   let nb=false;
   if(P.alive>best){best=P.alive;nb=true}
@@ -413,7 +417,7 @@ function update(dt){
   if(state==='play'){
     let ax=0,ay=0;
     if(keys.arrowleft||keys.a)ax-=1;if(keys.arrowright||keys.d)ax+=1;if(keys.arrowup||keys.w)ay-=1;if(keys.arrowdown||keys.s)ay+=1;
-    P.alive+=dt;P.food-=dt/(42-12*d+0)*(1+z*.3);if(P.food<=0){P.food=0;die('starve');return}
+    P.alive+=dt;P.food-=dt/(42-12*d);if(P.food<=0){P.food=0;die('starve');return}
     const spd=P.stun>0?0:210,ty=ptr.y+camY;
     if(ax||ay){const m=Math.hypot(ax,ay);P.vx+=(ax/m*spd-P.vx)*Math.min(1,dt*5);P.vy+=(ay/m*spd-P.vy)*Math.min(1,dt*5)}
     else if(ptr.on){const dx=ptr.x-P.x,dy=ty-P.y,m=Math.hypot(dx,dy);const s=m<8?0:Math.min(spd,m*3);P.vx+=((m?dx/m:0)*s-P.vx)*Math.min(1,dt*4);P.vy+=((m?dy/m:0)*s-P.vy)*Math.min(1,dt*4)}
@@ -435,12 +439,21 @@ function update(dt){
       if(f.x<-80||f.x>W+80||f.y<va-H||f.y>vb+H)f.dead=true;
     }
     foods=foods.filter(f=>!f.dead);
-    const want=Math.round((16+W/120)*(1-z*.45));
+    const want=Math.round((16+W/120)*(z<.13?Math.max(.15,1-P.alive/160):1-z*.25)); // the shallows get fished out
     while(foods.length<want)foods.push(newFood(Math.random()<.4));
+    if(foods.length>want){const f=foods.find(f=>Math.abs(f.y-P.y)>H*.55||Math.abs(f.x-P.x)>W*.45);if(f)f.dead=true}
     spawnT-=dt;
     if(spawnT<=0&&P.y<MAXLINE+H*.4&&baits.filter(b=>b.st!=='up').length<1+Math.floor(d*2+ (1-z)*1)){
       baits.push(newBait(boats[Math.floor(Math.random()*boats.length)]));spawnT=rnd(3.5,6)-d*2;
     }
+    // trawl net: sweeps the shallows, each pass reaching deeper
+    const NW=W*.9;
+    if(net.ph==='idle'){net.cd-=dt;if(net.cd<=0){net.ph='warn';net.k=5;net.y=Math.min(MAXLINE+600,S+800+net.n*320);net.dir=Math.random()<.5?1:-1;$('netw').hidden=false}}
+    else if(net.ph==='warn'){net.k-=dt;if(net.k<=0){net.ph='sweep';net.x=net.dir>0?0:W}}
+    else{net.x+=net.dir*240*dt;const back=net.x-net.dir*NW;
+      if(P.y<net.y+P.r*.5&&P.x>=Math.min(back,net.x)-P.r&&P.x<=Math.max(back,net.x)+P.r&&P.inv<=0){die('net')}
+      for(const f of foods)if(f.y<net.y&&f.x>=Math.min(back,net.x)&&f.x<=Math.max(back,net.x))f.dead=true;
+      if(net.dir>0?back>W:back<0){net.ph='idle';net.n++;net.cd=rnd(32,46)-d*10;$('netw').hidden=true;say(P.x,P.y-30,tr().netpass,'#d8cfb4')}}
     // predators
     const wantP=P.alive<6?0:1+Math.floor(z*3.2+d*1.5);
     if(preds.length<wantP&&Math.random()<dt*.6)preds.push(newPred());
@@ -490,7 +503,7 @@ function update(dt){
     preds=preds.filter(p=>!p.dead);
     for(const j of jellies){
       j.t+=dt;const pulse=Math.max(0,Math.sin(j.t*2));j.vy+=(-pulse*14-j.vy*.5)*dt+4*dt;j.x+=j.vx*dt;j.y+=j.vy*dt;
-      if(j.x<10||j.x>W-10)j.vx*=-1;
+      if(j.x<10||j.x>W-10)j.vx*=-1;if(j.y<S+j.r){j.y=S+j.r;j.vy=Math.abs(j.vy)}
       if(state==='play'&&P.inv<=0&&Math.hypot(P.x-j.x,P.y-(j.y+j.r*.4))<j.r*.75+P.r*.5){
         P.stun=1.6;P.inv=2.4;flash=.5;shake=.3;
         P.vx=(P.x-j.x)*2;P.vy=(P.y-j.y)*2;
@@ -530,7 +543,7 @@ function update(dt){
   hud();
 }
 function eat(r,x,y){
-  P.food=Math.min(1,P.food+.1+.3*Math.min(1,r/P.r));eaten++;
+  P.food=Math.min(1,P.food+(.08+.22*Math.min(1,r/P.r))*(1+dz(y)*2.2)); // deep food is richereaten++;
   for(let i=0;i<5;i++)parts.push({x,y,vx:rnd(-50,50),vy:rnd(-50,50),l:.5,c:'#c9c19a'});
 }
 function hud(){
@@ -634,6 +647,15 @@ function draw(){
       for(let y=-rr;y<=rr;y++){const w=Math.floor(Math.sqrt(rr*rr-y*y));dg.fillRect(cx-w,cy+y,w*2+1,1)}}
   }
   g.drawImage(dark,0,0);
+  if(net&&net.ph!=='idle'&&state!=='start'){
+    const ly=Y(net.y);
+    if(ly>-2&&ly<LH+2){g.fillStyle=`rgba(255,40,60,${.55+.35*Math.sin(t*10)})`;for(let x=0;x<LW;x+=4)g.fillRect(x,ly,2,1)}
+    if(net.ph==='sweep'){const NW=W*.9,a=q(Math.min(net.x,net.x-net.dir*NW)),b=q(Math.max(net.x,net.x-net.dir*NW)),top=Math.max(0,Y(S)),bot=Math.min(LH,ly);
+      g.fillStyle='rgba(200,190,160,.28)';
+      for(let y=top;y<bot;y++)for(let x=Math.max(0,a);x<Math.min(LW,b);x++)if((x+y)%6===0||(x-y+600)%6===0)g.fillRect(x,y,1,1);
+      g.fillStyle='rgba(220,210,180,.7)';const fx=q(net.x);if(fx>=0&&fx<LW)g.fillRect(fx,top,1,bot-top);
+      g.fillStyle='#5c574a';for(let x=Math.max(0,a);x<Math.min(LW,b);x+=5)g.fillRect(x,bot-1,2,2)}
+  }
   if(whale&&whale.v)draw1(sp.wh,whale.x,whale.y,Math.max(W*.5,420)/PIX/32,whale.v<0?1:-1,.2+.12*(1-dz(whale.y)));
   // things that glow through the dark
   if(P){
@@ -673,11 +695,15 @@ function draw(){
   const skyY=S-camY;
   if(skyY>14&&state!=='start'){ctx.font='13px '+FONT;ctx.textAlign='left';ctx.globalAlpha=.8;
     const tx=tr().sky(fmt(best),bestD);ctx.fillStyle='#000';ctx.fillText(tx,13,skyY-37);ctx.fillStyle='#e8c9a8';ctx.fillText(tx,12,skyY-38);ctx.globalAlpha=1}
+  // where the net's safe line is, when it is off screen
+  if(net&&net.ph!=='idle'&&state==='play'){const ny=net.y-camY;if(ny>H-10||ny<10){ctx.font='18px '+FONT;ctx.textAlign='center';ctx.fillStyle=Math.floor(t*4)%2?'#ff3b52':'#7a0010';
+    ctx.fillText((ny>0?'▼ ':'▲ ')+meters(net.y)+'m',W/2,ny>0?H-14:34)}}
   // depth gauge on the right edge
   if(P&&state!=='start'){
     const gx=W-18,gt=16,gh=H-32;ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(gx-3,gt,6,gh);
     ctx.fillStyle='#2c3a31';for(const zz of ZONES.slice(0,3)){const yy=gt+gh*(zz[0]/MPP)/(WORLD-S);ctx.fillRect(gx-7,Math.round(yy),14,2)}
     ctx.fillStyle='#5c2020';ctx.fillRect(gx-3,gt,6,Math.round(gh*(MAXLINE-S)/(WORLD-S)));
+    if(net&&net.ph!=='idle'){ctx.fillStyle='#ff3b52';ctx.fillRect(gx-10,Math.round(gt+gh*dz(net.y))-1,20,3)}
     ctx.fillStyle='#d8cfb4';ctx.fillRect(gx-7,Math.round(gt+gh*dz(P.y))-2,14,4);
   }
 }
